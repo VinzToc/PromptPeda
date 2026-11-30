@@ -39,10 +39,10 @@ function monter(){
   'a:focus-visible{outline:2px solid #ffb35c;outline-offset:2px;border-radius:6px}'+
   '@media(max-width:520px){img{width:64px;height:64px;border-radius:14px}footer{gap:12px;padding:8px 12px}.n{display:none}}'+
   '</style><footer>'+
-  '<a class="l" href="http://vinzneuron.free.fr/" target="_blank" rel="noopener noreferrer" title="VinZ Neuron"><img src="'+LOGO+'" alt="Logo VinZ Neuron" width="76" height="76"></a>'+
+  '<a class="l" href="https://vinztoc.github.io/vinzneuron/" target="_blank" rel="noopener noreferrer" title="VinZ Neuron"><img src="'+LOGO+'" alt="Logo VinZ Neuron" width="76" height="76"></a>'+
   '<div class="c"><div class="m"><a class="t" href="'+u('confidentialite.html')+'"'+tg+'>Politique de confidentialité</a>'+
   '<a class="t" href="'+u('contact.html')+'"'+tg+'>Contact</a></div>'+
-  '<div class="s">'+ic('http://vinzneuron.free.fr/','web','Site web','')+ic('https://www.instagram.com/vinzneuron/','ig','Instagram','i')+ic('https://www.youtube.com/@vinz_neuron','yt','YouTube','y')+'<span class="n">VinZ Neuron</span></div></div>'+
+  '<div class="s">'+ic('https://vinztoc.github.io/vinzneuron/','web','Site web','')+ic('https://www.instagram.com/vinzneuron/','ig','Instagram','i')+ic('https://www.youtube.com/@vinz_neuron','yt','YouTube','y')+'<span class="n">VinZ Neuron</span></div></div>'+
   '</footer>';
  var a=document.getElementById('eps-bandeau-ancre');
  if(a)a.replaceWith(h);else document.body.appendChild(h);

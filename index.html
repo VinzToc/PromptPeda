@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>PromptPeda – Mes Apps EPS</title>
+<title>PromptPeda – MesAppsEPS Prof</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14151a">
 <link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-maskable-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -77,13 +77,13 @@ header img:hover{transform:rotate(-5deg) scale(1.05)}
  <img src="icons/logo.png" alt="" width="58" height="58">
  <div class="tt"><h1>Prompt<span class="tm">Peda</span></h1><p>Structurez votre prompt pour Claude AI · <span class="vbadge">v<span class="ver"></span></span></p></div>
  <button class="hbtn" id="inst" hidden>📲 Installer</button>
- <a class="hbtn" href="../Mes_Apps_EPS/">← Mes Apps EPS</a>
+ <a class="hbtn" href="../Mes_Apps_EPS/">← MesAppsEPS Prof</a>
 </header>
 
 <main>
 <div class="card">
  <h2>📝 Votre projet</h2>
- <p class="hint">Ces deux informations sont facultatives. Le titre sert à nommer les fichiers exportés et à garder une trace dans Mes Apps EPS.</p>
+ <p class="hint">Ces deux informations sont facultatives. Le titre sert à nommer les fichiers exportés et à garder une trace dans MesAppsEPS Prof.</p>
  <label for="titre">Titre de l'application</label>
  <div class="fld"><input type="text" id="titre" placeholder="Ex : Quiz d'endurance – 5e"><button class="cp" data-copy="titre">📋 Copier</button></div>
  <label for="discipline">Discipline / thème</label>
@@ -187,7 +187,7 @@ header img:hover{transform:rotate(-5deg) scale(1.05)}
  </div>
 </div>
 
-<div class="card"><h2>🔗 Liaison avec Mes Apps EPS</h2>
+<div class="card"><h2>🔗 Liaison avec MesAppsEPS Prof</h2>
  <p class="hint">Cette application partage la base d'élèves locale du portail (même navigateur, même domaine). Elle y ajoute sa propre feuille « <span class="appid"></span> » : quel prompt/activité a été préparé pour quelle classe.</p>
  <div class="kv"><b>Base élèves</b><span id="epsInfo">…</span></div>
  <div class="row">
@@ -197,7 +197,7 @@ header img:hover{transform:rotate(-5deg) scale(1.05)}
   <button class="btn" id="epsAssoc">🏷️ Associer ce prompt à la classe</button></div>
  <div class="row"><button class="btn o" id="epsExp">⬆️ Exporter la base .xlsx pour le portail</button></div>
  <div id="epsMsg" class="msg" role="status"></div>
- <p class="hint" style="margin:8px 0 0">Le fichier exporté contient la feuille « Élèves » et une feuille par application. Importez-le dans Mes Apps EPS (onglet Accueil) pour mettre à jour la liste globale.</p>
+ <p class="hint" style="margin:8px 0 0">Le fichier exporté contient la feuille « Élèves » et une feuille par application. Importez-le dans MesAppsEPS Prof (onglet Accueil) pour mettre à jour la liste globale.</p>
 </div>
 
 <div class="card"><h2>🗂️ Mes données et version</h2>
@@ -214,7 +214,7 @@ header img:hover{transform:rotate(-5deg) scale(1.05)}
   <li>Les fichiers exportés (.txt, .pdf, .xlsx) relèvent de votre responsabilité une fois enregistrés : stockez-les de façon sécurisée.</li>
   <li>Hébergement des fichiers de l'application : GitHub Pages (l'hébergeur peut journaliser l'adresse IP, sans aucune donnée d'élève).</li>
  </ul>
- Pour en savoir plus : <a href="https://www.cnil.fr/fr/enseignement-scolaire" target="_blank" rel="noopener noreferrer">CNIL – enseignement scolaire</a> · <a href="../Mes_Apps_EPS/confidentialite.html">Politique de confidentialité de Mes Apps EPS</a>
+ Pour en savoir plus : <a href="https://www.cnil.fr/fr/enseignement-scolaire" target="_blank" rel="noopener noreferrer">CNIL – enseignement scolaire</a> · <a href="../Mes_Apps_EPS/confidentialite.html">Politique de confidentialité de MesAppsEPS Prof</a>
 </div></div>
 </main>
 <p class="foot">Prompts pédagogiques · version <span class="ver"></span> · données stockées uniquement sur cet appareil</p>
@@ -234,7 +234,7 @@ const FIELDS=["titre","discipline","identite","contexte","objectif","structure",
 const OPTS=[
  {id:"ask",on:1,t:"Poser des questions avant de coder",x:"Si une information manque ou est ambiguë, me poser au maximum 3 questions avant de générer l'application."},
  {id:"pwa",t:"Application installable (PWA)",x:"L'application doit être une PWA installable et fonctionner hors ligne (manifest.webmanifest, service worker, icônes 192 et 512 px, chemins relatifs)."},
- {id:"eps",t:"Intégration à Mes Apps EPS",x:"L'application s'intègre au portail Mes Apps EPS : inclure le fichier eps-core.js fourni ; un bouton récupère la liste d'élèves de la base locale partagée (ou d'un fichier .xlsx du portail) ; un autre bouton exporte les données saisies au format .xlsx dans une feuille portant le nom de l'application, avec Nom, Prénom, Classe comme colonnes communes."},
+ {id:"eps",t:"Intégration à MesAppsEPS Prof",x:"L'application s'intègre au portail MesAppsEPS Prof : inclure le fichier eps-core.js fourni ; un bouton récupère la liste d'élèves de la base locale partagée (ou d'un fichier .xlsx du portail) ; un autre bouton exporte les données saisies au format .xlsx dans une feuille portant le nom de l'application, avec Nom, Prénom, Classe comme colonnes communes."},
  {id:"imp",t:"Import de documents",x:"Permettre d'importer un document (.docx, .pdf, .xlsx, .odt, .pptx, .txt…) dont le texte est extrait localement dans le navigateur."},
  {id:"exp",t:"Export local .txt / .pdf",x:"Permettre l'export local des résultats au format texte (.txt) et PDF, téléchargés sur l'appareil."},
  {id:"ver",on:1,t:"Affichage de la version",x:"Afficher le numéro de version de l'application (défini dans un seul fichier version.js)."},
@@ -247,7 +247,7 @@ const TPL={
  exercices:{objectif:"Proposer des exercices progressifs avec correction automatique et feedback pédagogique pour consolider une compétence.",structure:"1. Menu : choix du niveau (facile, moyen, difficile).\n2. Exercice : énoncé, zone de réponse, bouton Vérifier, bouton Indice.\n3. Bilan : progression et statistiques.",contenu:"- Énoncés clairs adaptés au niveau\n- Zone de saisie (texte ou nombre)\n- Vérification instantanée avec feedback selon le type d'erreur\n- Indices progressifs\n- Étoiles ou badges de progression\n- Historique des exercices réalisés"},
  evaluation:{objectif:"Évaluer les compétences des élèves avec une notation automatique, un bilan par compétence et un export des résultats pour l'enseignant.",structure:"1. Identification de l'élève (prénom et classe uniquement).\n2. Série de questions (QCM, textes à trous, réponses courtes).\n3. Résultats : note détaillée par compétence.\n4. Espace enseignant : tableau des résultats de la classe.",contenu:"- Questions variées couvrant plusieurs compétences\n- Barème personnalisable\n- Bilan par compétence avec recommandations\n- Export des résultats (.xlsx)\n- Aucune donnée envoyée sur un serveur"},
  revision:{objectif:"Aider les élèves à réviser avec des fiches interactives, des cartes mémoire et une répétition espacée selon leurs réussites.",structure:"1. Accueil : choix du chapitre.\n2. Fiches de révision synthétiques.\n3. Cartes mémoire (question / réponse).\n4. Bilan de mémorisation par thème.",contenu:"- Fiches courtes avec schémas et exemples\n- Cartes retournables au clic\n- Boutons « Acquis » / « À revoir »\n- Les cartes mal maîtrisées reviennent plus souvent\n- Quiz récapitulatif en fin de session"},
- eps:{objectif:"Aider l'enseignant d'EPS et les élèves à suivre une séance : saisie des performances, comparaison avec les séances précédentes et visualisation des progrès.",structure:"1. Accueil : choix de la classe et de l'activité.\n2. Saisie : tableau des élèves avec champs de performance.\n3. Suivi : graphique de progression par élève.\n4. Export : fichier .xlsx pour Mes Apps EPS.",contenu:"- Liste d'élèves récupérée de Mes Apps EPS\n- Saisie rapide au chronomètre ou au clavier, utilisable sur tablette au gymnase\n- Calculs automatiques (vitesse, VMA, score…)\n- Graphiques simples de progression\n- Export .xlsx : une ligne par élève et par séance"}
+ eps:{objectif:"Aider l'enseignant d'EPS et les élèves à suivre une séance : saisie des performances, comparaison avec les séances précédentes et visualisation des progrès.",structure:"1. Accueil : choix de la classe et de l'activité.\n2. Saisie : tableau des élèves avec champs de performance.\n3. Suivi : graphique de progression par élève.\n4. Export : fichier .xlsx pour MesAppsEPS Prof.",contenu:"- Liste d'élèves récupérée de MesAppsEPS Prof\n- Saisie rapide au chronomètre ou au clavier, utilisable sur tablette au gymnase\n- Calculs automatiques (vitesse, VMA, score…)\n- Graphiques simples de progression\n- Export .xlsx : une ligne par élève et par séance"}
 };
 
 /* ---------- utilitaires ---------- */
@@ -359,14 +359,14 @@ dr.ondragover=e=>{e.preventDefault();dr.classList.add("on")};dr.ondragleave=()=>
 dr.ondrop=e=>{e.preventDefault();dr.classList.remove("on");importDoc(e.dataTransfer.files[0])};
 $("#docClear").onclick=()=>{$("#docText").value="";$("#docUsage").value="";docMeta={name:"",format:""};msg("#docMsg","","");changed()};
 
-/* ---------- liaison Mes Apps EPS ---------- */
+/* ---------- liaison MesAppsEPS Prof ---------- */
 let eleves=[];
 async function epsRefresh(){
  try{
   eleves=await EPS.all();const m=await EPS.meta();
   const cl=[...new Set(eleves.map(e=>e.classe))].filter(Boolean).sort((a,b)=>a.localeCompare(b,"fr",{numeric:true})),cur=$("#epsClasse").value;
   $("#epsClasse").innerHTML='<option value="">— Classe —</option>'+cl.map(c=>`<option${c===cur?" selected":""}>${c.replace(/[&<>"]/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[x]))}</option>`).join("");
-  $("#epsInfo").textContent=eleves.length?eleves.length+" élèves · "+cl.length+" classe(s)"+(m?" · dernier import : "+new Date(m.v).toLocaleString("fr-FR"):""):"Aucun élève : importez le fichier du portail ci-dessous (ou ouvrez d'abord Mes Apps EPS)."
+  $("#epsInfo").textContent=eleves.length?eleves.length+" élèves · "+cl.length+" classe(s)"+(m?" · dernier import : "+new Date(m.v).toLocaleString("fr-FR"):""):"Aucun élève : importez le fichier du portail ci-dessous (ou ouvrez d'abord MesAppsEPS Prof)."
  }catch(e){$("#epsInfo").textContent="Base locale inaccessible sur ce navigateur."}}
 $("#epsFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
  try{const r=await EPS.importFile(f);msg("#epsMsg","ok","✅ "+r.add+" ajouté(s), "+r.upd+" mis à jour.");await epsRefresh()}
@@ -397,7 +397,7 @@ $("#epsExp").onclick=async()=>{
 function clearForm(){FIELDS.forEach(i=>$("#"+i).value="");OPTS.forEach(o=>$(`[data-opt="${o.id}"]`).checked=!!o.on);docMeta={name:"",format:""};msg("#docMsg","","");update()}
 $("#reset").onclick=()=>{if(confirm("Vider le formulaire et commencer un nouveau prompt ?")){clearForm();save();toast("Formulaire vidé")}};
 $("#delAll").onclick=async()=>{
- if(!confirm("Supprimer toutes les données de cette application sur cet appareil ?\n\n• le brouillon du prompt et le document importé\n• les lignes « "+APP_ID+" » ajoutées aux élèves du portail\n\nLa liste d'élèves de Mes Apps EPS et les autres applications ne sont pas touchées."))return;
+ if(!confirm("Supprimer toutes les données de cette application sur cet appareil ?\n\n• le brouillon du prompt et le document importé\n• les lignes « "+APP_ID+" » ajoutées aux élèves du portail\n\nLa liste d'élèves de MesAppsEPS Prof et les autres applications ne sont pas touchées."))return;
  try{localStorage.removeItem(LS)}catch(e){}
  let n=0;
  try{const d=await EPS.open();await new Promise((ok,ko)=>{const t=d.transaction("eleves","readwrite"),o=t.objectStore("eleves"),g=o.getAll();

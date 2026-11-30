@@ -3,10 +3,18 @@
    - Fonctionne seul (logo intégré, hors ligne) ; les liens de la politique de confidentialité pointent vers le portail concerné,
      ce qui la rend accessible même si l'application est installée en dehors du portail.
    - Shadow DOM : le style de l'application n'est pas affecté et ne l'affecte pas. Masqué à l'impression et dans les iframes.
-   - Option : <div id="eps-bandeau-ancre"></div> dans la page place le bandeau à cet endroit au lieu de la fin du <body>. */
+   - Option : <div id="eps-bandeau-ancre"></div> dans la page place le bandeau à cet endroit au lieu de la fin du <body>.
+   - Carte « Installer <appli> sur cet appareil » (comme CreaTournoi) : proposée tant que l'appli n'est pas installée.
+     Nom et icône lus dans le manifeste de l'appli (short_name, icône 192). « Plus tard » la masque 7 jours pour cette appli.
+     Chrome / Edge / Android : bouton « Installer » (invite du navigateur). iPhone / iPad : rappel « Partager → Sur l'écran d'accueil ».
+     Option : <div id="eps-install-ancre"></div> place la carte à cet endroit (sinon elle flotte en bas de l'écran).
+     Désactiver (appli qui a déjà sa propre carte) :  <script src="footer.js" data-pdc="prof" data-install="non" defer></script>
+     Carte seule, sans le bandeau :  data-bandeau="non". */
+var EPS_FOOTER_SC=document.currentScript;
 (function(){
-if(window.top!==window||document.getElementById('eps-bandeau'))return;
-var sc=document.currentScript,pdc=(sc&&sc.dataset.pdc)||'prof';
+var sc=EPS_FOOTER_SC;
+if(window.top!==window||document.getElementById('eps-bandeau')||(sc&&sc.dataset.bandeau==='non'))return;
+var pdc=(sc&&sc.dataset.pdc)||'prof';
 var BASE={prof:'https://vinztoc.github.io/Mes_Apps_EPS/',eleve:'https://vinztoc.github.io/Applis_EPS_Eleves/'};
 var base=BASE[pdc]||BASE.prof,loc=location.origin+location.pathname,
     dedans=loc.indexOf(base)===0&&/^(index\.html|confidentialite\.html|contact\.html)?$/.test(loc.slice(base.length)); /* dans le portail lui-même : liens relatifs, même onglet */
@@ -48,4 +56,71 @@ function monter(){
  setTimeout(place,700);addEventListener('resize',place);addEventListener('load',function(){setTimeout(place,300)});
 }
 if(document.body)monter();else document.addEventListener('DOMContentLoaded',monter);
+})();
+
+/* ---------- Carte « Installer l'appli sur cet appareil » ---------- */
+(function(){
+var sc=EPS_FOOTER_SC;
+if(window.top!==window||window.EPS_INSTALL_CARTE||(sc&&sc.dataset.install==='non'))return;
+window.EPS_INSTALL_CARTE=1;
+var standalone=function(){try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true}catch(e){return false}};
+if(standalone())return;
+var ua=navigator.userAgent||'',ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var seg=(location.pathname.split('/').filter(Boolean)[0]||'racine').toLowerCase(),KEY='EPS_INSTALL_PLUS_TARD:'+seg;
+var plusTard=function(){try{return Date.now()-(+localStorage.getItem(KEY)||0)<7*864e5}catch(e){return false}};
+var evt=null,host=null,info=null,attente=null;
+var esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+/* nom + icône : manifeste de l'appli, sinon titre de la page et icône déclarée */
+function lireInfos(){if(info)return Promise.resolve(info);
+ var l=document.querySelector('link[rel="manifest"]'),ti=(document.title||'cette appli').split(/\s[–—|-]\s/)[0].trim();
+ var ic=(document.querySelector('link[rel="apple-touch-icon"]')||document.querySelector('link[rel~="icon"]')||{}).href||'';
+ var fin=function(nom,icone){info={nom:nom||ti,icone:icone||ic};return info};
+ if(!l||!window.fetch)return Promise.resolve(fin());
+ return fetch(l.href).then(function(r){return r.json()}).then(function(m){
+  var nom=(m.short_name||m.name||'').split(/\s[–—|-]\s/)[0].trim(),ics=m.icons||[],best=null;
+  for(var i=0;i<ics.length;i++){var x=ics[i],p=x.purpose||'any';if(p.indexOf('any')<0)continue;var sz=parseInt(x.sizes)||0;
+   if(!best||Math.abs(sz-192)<Math.abs((parseInt(best.sizes)||0)-192))best=x}
+  return fin(nom,best?new URL(best.src,l.href).href:'')}).catch(function(){return fin()})}
+/* barre d'onglets fixée en bas : la carte se place au-dessus */
+function basFixe(){var H=0,vh=innerHeight,vw=innerWidth,els=document.body.querySelectorAll('nav,div,footer,header,section,ul');
+ for(var i=0;i<els.length;i++){var e=els[i];if(e===host)continue;var cs=getComputedStyle(e);if(cs.position!=='fixed'||cs.display==='none'||cs.visibility==='hidden')continue;
+  var r=e.getBoundingClientRect();if(r.height>0&&r.height<=150&&r.width>=vw*.6&&r.bottom>=vh-2&&r.top>vh*.5)H=Math.max(H,r.height)}
+ return H}
+function montrer(mode){if(host||plusTard()||standalone())return;
+ lireInfos().then(function(i){if(host||plusTard()||standalone())return;if(mode==='prompt'&&!evt)return;
+  var ancre=document.getElementById('eps-install-ancre');
+  host=document.createElement('div');host.id='eps-install';
+  var r=host.attachShadow({mode:'open'});
+  r.innerHTML='<style>'+
+   ':host{display:block;box-sizing:border-box;'+(ancre?'margin:0 0 18px':'position:fixed;left:0;right:0;z-index:2147483000;padding:0 max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));pointer-events:none;animation:in .45s cubic-bezier(.2,1.25,.4,1)')+'}'+
+   '@media print{:host{display:none}}'+
+   '.c{pointer-events:auto;box-sizing:border-box;max-width:'+(ancre?'none':'860px')+';margin:0 auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 18px;border-radius:16px;'+
+    'border:1px solid rgba(255,204,26,.5);background:linear-gradient(120deg,rgba(255,204,26,.14),rgba(61,139,255,.12)),#151a2b;color:#eef2ff;'+
+    'font:400 15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)}'+
+   'img{width:52px;height:52px;border-radius:22%;flex:none;box-shadow:0 0 18px rgba(255,204,26,.4);object-fit:cover}'+
+   '.tx{flex:1 1 220px;min-width:0}.tx b{display:block;font-size:1.02rem;font-weight:800;color:#fff;margin-bottom:2px}.tx span{color:#aab3c9;font-size:.88rem}.tx i{font-style:normal;font-weight:700;color:#eef2ff}'+
+   '.row{display:flex;gap:10px;flex:none;margin-left:auto}'+
+   'button{font:inherit;cursor:pointer;border-radius:12px;font-weight:800}'+
+   '.no{padding:8px 14px;font-size:.86rem;background:rgba(255,255,255,.06);color:#eef2ff;border:1px solid rgba(255,255,255,.22)}.no:hover{background:rgba(255,255,255,.12)}'+
+   '.go{padding:11px 22px;font-size:.95rem;background:#ffcc1a;color:#14151a;border:0;box-shadow:0 4px 14px rgba(255,204,26,.35)}.go:hover{background:#ffd84d}'+
+   'button:focus-visible{outline:2px solid #ffcc1a;outline-offset:2px}'+
+   '@keyframes in{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}'+
+   '@media(prefers-reduced-motion:reduce){:host{animation:none}}'+
+   '@media(max-width:520px){.c{padding:12px 14px;gap:10px}.row{width:100%;justify-content:flex-end}}'+
+   '</style><div class="c" role="dialog" aria-label="Installer '+esc(i.nom)+'">'+
+   (i.icone?'<img src="'+esc(i.icone)+'" alt="" width="52" height="52">':'')+
+   '<div class="tx"><b>Installer '+esc(i.nom)+' sur cet appareil</b><span>'+(mode==='ios'
+    ?'Sur iPhone ou iPad, dans Safari : touche le bouton <i>Partager</i> (carré avec une flèche), puis « <i>Sur l\'écran d\'accueil</i> ».'
+    :'Installe l\'appli : accès en un geste depuis l\'écran d\'accueil et fonctionnement sans réseau au gymnase.')+'</span></div>'+
+   '<div class="row"><button class="no" type="button">Plus tard</button>'+(mode==='ios'?'':'<button class="go" type="button">Installer</button>')+'</div></div>';
+  var img=r.querySelector('img');if(img)img.onerror=function(){img.remove()};
+  r.querySelector('.no').onclick=function(){try{localStorage.setItem(KEY,String(Date.now()))}catch(e){}cacher()};
+  var go=r.querySelector('.go');if(go)go.onclick=function(){if(!evt)return cacher();var e=evt;evt=null;e.prompt();(e.userChoice||Promise.resolve()).then(cacher,cacher)};
+  if(ancre)ancre.appendChild(host);else{document.body.appendChild(host);var pl=function(){if(host&&!ancre)host.style.bottom='calc('+(12+basFixe())+'px + env(safe-area-inset-bottom,0px))'};pl();addEventListener('resize',pl);setTimeout(pl,800)}
+ })}
+function cacher(){if(host){host.remove();host=null}}
+function planifier(mode,ms){clearTimeout(attente);attente=setTimeout(function(){if(document.body)montrer(mode);else document.addEventListener('DOMContentLoaded',function(){montrer(mode)})},ms)}
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();evt=e;planifier('prompt',1200)});
+addEventListener('appinstalled',function(){evt=null;cacher()});
+if(ios)planifier('ios',1500);
 })();

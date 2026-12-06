@@ -190,9 +190,7 @@ header img:hover{transform:rotate(-5deg) scale(1.05)}
 <div class="card"><h2>🔗 Liaison avec MesAppsEPS Prof</h2>
  <p class="hint">Cette application partage la base d'élèves locale du portail (même navigateur, même domaine). Elle y ajoute sa propre feuille « <span class="appid"></span> » : quel prompt/activité a été préparé pour quelle classe.</p>
  <div class="kv"><b>Base élèves</b><span id="epsInfo">…</span></div>
- <div class="row">
-  <label class="btn" style="margin:0">📥 Récupérer les élèves (.xlsx / .csv du portail)<input id="epsFile" type="file" accept=".xlsx,.csv,text/csv" hidden></label>
- </div>
+ <p class="hint">Pour récupérer les élèves, utilisez le bouton « 👥 Import des élèves depuis MesAppsEPS » du bandeau en haut de l'écran.</p>
  <div class="sel2"><select id="epsClasse" aria-label="Classe"><option value="">— Classe —</option></select>
   <button class="btn" id="epsAssoc">🏷️ Associer ce prompt à la classe</button></div>
  <div class="row"><button class="btn o" id="epsExp">⬆️ Exporter la base .xlsx pour le portail</button></div>
@@ -368,10 +366,6 @@ async function epsRefresh(){
   $("#epsClasse").innerHTML='<option value="">— Classe —</option>'+cl.map(c=>`<option${c===cur?" selected":""}>${c.replace(/[&<>"]/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[x]))}</option>`).join("");
   $("#epsInfo").textContent=eleves.length?eleves.length+" élèves · "+cl.length+" classe(s)"+(m?" · dernier import : "+new Date(m.v).toLocaleString("fr-FR"):""):"Aucun élève : importez le fichier du portail ci-dessous (ou ouvrez d'abord MesAppsEPS Prof)."
  }catch(e){$("#epsInfo").textContent="Base locale inaccessible sur ce navigateur."}}
-$("#epsFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
- try{const r=await EPS.importFile(f);msg("#epsMsg","ok","✅ "+r.add+" ajouté(s), "+r.upd+" mis à jour.");await epsRefresh()}
- catch(err){msg("#epsMsg","ko","❌ "+(err&&err.message||"Import impossible."))}
- e.target.value=""};
 $("#epsAssoc").onclick=async()=>{
  const cl=$("#epsClasse").value;
  if(!cl){msg("#epsMsg","ko","Choisissez d'abord une classe.");return}
@@ -416,5 +410,6 @@ document.querySelectorAll(".appid").forEach(e=>e.textContent=APP_ID);
 load();update();epsRefresh();
 </script>
 <script src="nouveautes.js" defer></script>
+<script src="portail-barre.js" data-pdc="prof" defer></script>
 <script src="footer.js" data-pdc="prof" defer></script>
 </body></html>

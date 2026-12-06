@@ -1,5 +1,12 @@
 [
   {
+    "v": "1.0.12",
+    "date": "2026-12-06",
+    "items": [
+      "Les boutons « Retour vers MesAppsEPS » et « Import des élèves » sont maintenant intégrés à l'en-tête de l'application, aux couleurs de l'application (plus de bandeau supplémentaire)."
+    ]
+  },
+  {
     "v": "1.0.11",
     "date": "2026-12-06",
     "items": [

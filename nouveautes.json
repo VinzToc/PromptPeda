@@ -1,5 +1,12 @@
 [
   {
+    "v": "1.0.13",
+    "date": "2026-12-10",
+    "items": [
+      "💾 Sauvegarde automatique dans le bandeau du haut : la pastille « Sauvegardé à HH:MM » indique l'heure de la dernière sauvegarde complète. Un clic l'active (même dossier que MesAppsEPS Prof) ou sauvegarde tout de suite ; ensuite, les données sont enregistrées automatiquement dès qu'elles changent (vérification toutes les 30 s et à la fermeture)."
+    ]
+  },
+  {
     "v": "1.0.12",
     "date": "2026-12-06",
     "items": [

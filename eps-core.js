@@ -1,10 +1,14 @@
-/* eps-core.js v2.7 — base de données élèves partagée (IndexedDB "MesAppsEPS"), 100 % locale (RGPD).
+/* eps-core.js v2.8 — base de données élèves partagée (IndexedDB "MesAppsEPS"), 100 % locale (RGPD).
    Import : CSV Pronote, CSV/XLSX Mes Apps EPS.  Export : XLSX multi-feuilles (une feuille par application).
    Données d'une application : EPS.setExt(appId, eleveId, {champ:valeur,...})
      - mode « colonnes » : une ligne par élève, une colonne par champ
      - mode « lignes »   : champ spécial  lignes:[{col:val,...},...]  → une ligne par enregistrement (ex. un test)
    v2.1 : EPS.addLigne(appId,eleveId,ligne) ajoute un enregistrement daté sans doublon ; EPS.exportXLSX({ids,apps}) exporte un sous-ensemble ;
           EPS.downloadXLSX(octets,nomFichier) déclenche le téléchargement.
+   v2.8 : sauvegarde automatique partagée (EPS.sauvegarde) : chaque application écrit, dans le dossier choisi dans le portail
+          (MesAppsEPS Prof, ou MesAppsEPS Élève pour les applis élèves), la même sauvegarde complète .json que le portail, dès que les données changent.
+          Rien à coder dans l'application : il suffit de charger eps-core.js (et eleve-core.js pour une appli élève).
+          <script src="eps-core.js" data-auto="non"> la désactive (portails, qui gèrent eux-mêmes leur tuile « Sauvegarde automatique »).
    v2.7 : importXLSX(buf,nom,{orphelins:[]}) remplit le tableau fourni avec les lignes de feuilles d'application qu'aucun élève n'a pu recevoir (rapprochement manuel) ; EPS.delExt(appId,id) et EPS.delExtTous([appIds]) suppriment les données d'application (Gestion AS / Mon AS).
    v2.5 : EPS.supprimerEleves(ids) retire des élèves de la base (classe, groupe ou sélection).
    v2.6 : importFile(f,{classe,classeMode:'tous'|'vides'}) impose une classe (ex. nom du fichier) ; analyserCSV renvoie aussi {vides}.
@@ -128,6 +132,7 @@ const EPS={parseCSV,splitName,normSex,
  open,norm,XLSX_MIME,
  /* Change de base locale (avant toute lecture/écriture). Les applications élèves utilisent « EPSEleves » pour ne jamais toucher à la liste du professeur. */
  useDB(name){DB=name;_db=null},
+ dbName(){return DB},
  /* Crée ou met à jour un élève saisi à la main (nom, prénom, classe) ; conserve ses données d'applications. */
  async putEleve(e){const id=makeId(e),p=(await EPS.all()).find(x=>x.id===id);
   const n={id,nom:cell(e.nom),prenom:cell(e.prenom),naissance:cell(e.naissance),classe:cell(e.classe),regime:cell(e.regime),sexe:normSex(e.sexe)||(p&&p.sexe)||'',ext:p?p.ext||{}:{}};
@@ -220,7 +225,7 @@ const EPS={parseCSV,splitName,normSex,
   g.onsuccess=()=>{const e=g.result;if(e&&e.ext&&e.ext[appId]){delete e.ext[appId];o.put(e)}};t.oncomplete=ok;t.onerror=()=>ko(t.error)})},
  async delExtTous(appIds){const d=await open();return new Promise((ok,ko)=>{const t=d.transaction('eleves','readwrite'),o=t.objectStore('eleves'),r=o.openCursor();let n=0;
   r.onsuccess=()=>{const c=r.result;if(!c)return;const e=c.value;let ch=false;for(const a of appIds)if(e.ext&&e.ext[a]){delete e.ext[a];ch=true}if(ch){c.update(e);n++}c.continue()};t.oncomplete=()=>ok(n);t.onerror=()=>ko(t.error)})},
- version:'2.7',
+ version:'2.8',
  async meta(){return tx('meta','readonly',o=>o.get('lastImport'))},
  /* Supprime des élèves (fiche + toutes leurs données d'applications). Retourne le nombre supprimé. */
  async supprimerEleves(ids){const set=new Set(ids||[]);const d=await open();let n=0;await new Promise((ok,ko)=>{const t=d.transaction('eleves','readwrite'),st=t.objectStore('eleves');set.forEach(id=>{st.delete(id);n++});t.oncomplete=ok;t.onerror=()=>ko(t.error)});return n},
@@ -266,3 +271,68 @@ const EPS={parseCSV,splitName,normSex,
 };
 EPS.importCSV=EPS.importFile; // compatibilité : l'ancien nom accepte désormais aussi le XLSX
 window.EPS=EPS})();
+
+/* ───── v2.8 : sauvegarde automatique dans le dossier choisi dans le portail (ordinateur : Chrome / Edge) ─────
+   Mêmes règles que le portail : sauvegarde complète .json (élèves + données de toutes les applis du domaine), écrite dès que les données
+   changent, fichier « …_sauvegarde_auto.json » + une copie par jour (7 derniers jours conservés), rien n'est écrit tant qu'aucun élève n'est présent.
+   Prof : dossier de MesAppsEPS Prof (base « MesAppsEPS ») ; élève : dossier choisi dans MesAppsEPS Élève (base « EPSEleves », via eleve-core.js).
+   API : EPS.sauvegarde.etat() → {dispo,dossier,active,derniere,mode} ; EPS.sauvegarde.maintenant() force une écriture ;
+         EPS.sauvegarde.objet() / empreinte() / ecrire(dossier,force) (utilisés aussi par les portails). */
+(function(){
+const EPS=window.EPS,S=document.currentScript,OFF=!!(S&&S.dataset&&S.dataset.auto==='non');
+const P={
+ prof:{cfg:'MesAppsEPS_cfg',fic:'Mes_Apps_EPS_sauvegarde_',fmt:'MesAppsEPS-sauvegarde-complete',bk:'EPS_DERNIERE_SAUVEGARDE',fp:'EPS_BK_FP',portail:'MesAppsEPS Prof',
+  exc:/^(EPS_NV_|EPS_VERSION_VUE|EPS_ELEVES_VERSION_VUE|EPS_DERNIERE_SAUVEGARDE|EPS_BK_FP)|derniere_sauvegarde/i},
+ eleve:{cfg:'EPSEleves_cfg',fic:'Mes_donnees_EPS_sauvegarde_',fmt:'EPSEleves-sauvegarde-complete',bk:'EPS_DERNIERE_SAUVEGARDE_ELEVE',fp:'EPS_BK_FP_ELEVE',portail:'MesAppsEPS Élève',
+  cles:['EPS_ELEVE_COURANT','EPS_ELEVE_SANS_ID']}};
+const mode=()=>EPS.dbName&&EPS.dbName()==='EPSEleves'?'eleve':'prof',C=()=>P[mode()];
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{_set.call(localStorage,k,v)}catch(e){}};
+const _set=Storage.prototype.setItem,_rem=Storage.prototype.removeItem;
+const cfg=(m,f)=>new Promise((ok,ko)=>{const r=indexedDB.open(C().cfg,1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>ko(r.error);
+ r.onsuccess=()=>{const t=r.result.transaction('k',m),st=t.objectStore('k'),q=f(st);t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>ko(t.error)}});
+async function objet(){const c=C(),ls={};
+ if(mode()==='eleve'){c.cles.forEach(k=>{const v=lsGet(k);if(v!=null)ls[k]=v});return{format:c.fmt,v:1,date:new Date().toISOString(),eleves:await EPS.all(),stockage:ls}}
+ try{for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);if(n&&!c.exc.test(n))ls[n]=localStorage.getItem(n)}}catch(e){}
+ return{format:c.fmt,v:1,date:new Date().toISOString(),portail:'',eleves:await EPS.all(),meta:await EPS.meta(),stockage:ls}}
+/* même empreinte que le portail : le portail sait qu'une appli a déjà sauvegardé (et inversement) */
+async function empreinte(o){o=o||await objet();const t=JSON.stringify([o.eleves,o.stockage]);let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return t.length+':'+h}
+async function ecrire(dir,force){const c=C(),o=await objet();if(!o.eleves.length)return false;const fp=await empreinte(o);if(!force&&fp===lsGet(c.fp))return false;
+ const txt=JSON.stringify(o),jour=new Date().toISOString().slice(0,10);
+ for(const nom of[c.fic+'auto.json',c.fic+jour+'.json']){const fh=await dir.getFileHandle(nom,{create:true}),w=await fh.createWritable();await w.write(txt);await w.close()}
+ try{const re=new RegExp('^'+c.fic+'\\d{4}-\\d\\d-\\d\\d\\.json$'),vieux=[];for await(const [n] of dir.entries())if(re.test(n))vieux.push(n);vieux.sort().slice(0,-7).forEach(n=>dir.removeEntry(n).catch(()=>{}))}catch(e){}
+ lsSet(c.bk,String(Date.now()));lsSet(c.fp,fp);A.derniere=Date.now();return true}
+const dossier=()=>cfg('readonly',st=>st.get('dossier'));
+
+/* ───── Fonctionnement automatique dans les applications ───── */
+const A={dispo:!!window.showDirectoryPicker,dir:null,ok:false,derniere:0,t:null,cache:false,lance:false};
+let bulle=null;
+function retirer(){if(bulle){bulle.remove();bulle=null}}
+function afficher(){if(bulle||A.cache||!document.body)return;const c=C();bulle=document.createElement('div');
+ bulle.setAttribute('style','position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;max-width:min(360px,calc(100vw - 24px));display:flex;gap:8px;align-items:center;background:#14213d;color:#fff;border:1px solid #ffffff33;border-radius:16px;padding:8px 10px;box-shadow:0 6px 20px #0007;font:600 13px/1.3 system-ui,sans-serif');
+ bulle.innerHTML='<span style="flex:1">💾 Sauvegarde automatique en pause : réautorise le dossier « '+String(A.dir.name).replace(/[&<>"]/g,'')+' » choisi dans '+c.portail+'.</span><button type="button" data-a="ok" style="border:0;border-radius:10px;padding:6px 10px;background:#1f9d55;color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer">Reprendre</button><button type="button" data-a="x" aria-label="Masquer" style="border:0;background:none;color:#fff;font-size:18px;cursor:pointer;padding:0 4px">×</button>';
+ bulle.addEventListener('click',async e=>{const a=e.target&&e.target.dataset&&e.target.dataset.a;if(a==='x'){A.cache=true;retirer()}else if(a==='ok')await reprendre()});
+ document.body.appendChild(bulle)}
+async function reprendre(){try{A.ok=(await A.dir.requestPermission({mode:'readwrite'}))==='granted'}catch(e){A.ok=false}
+ if(A.ok){retirer();try{await ecrire(A.dir,true)}catch(e){A.ok=false}}return A.ok}
+async function tick(){if(!A.dir)return;
+ if(!A.ok){try{const o=await objet();if(o.eleves.length&&(await empreinte(o))!==lsGet(C().fp))afficher()}catch(e){}return}
+ try{await ecrire(A.dir,false)}catch(e){A.ok=false;try{A.ok=(await A.dir.queryPermission({mode:'readwrite'}))==='granted'}catch(x){}if(!A.ok)afficher()}}
+function planifier(){if(!A.dir)return;clearTimeout(A.t);A.t=setTimeout(tick,3000)}
+async function init(){if(A.lance||OFF||!A.dispo)return;A.lance=true;
+ try{A.dir=await dossier()}catch(e){A.dir=null}if(!A.dir)return;
+ try{A.ok=(await A.dir.queryPermission({mode:'readwrite'}))==='granted'}catch(e){A.ok=false}
+ /* toute écriture de l'appli (localStorage ou base élèves) déclenche une sauvegarde quelques secondes plus tard */
+ Storage.prototype.setItem=function(k,v){const r=_set.apply(this,arguments);if(this===window.localStorage&&k!==C().fp&&k!==C().bk)planifier();return r};
+ Storage.prototype.removeItem=function(k){const r=_rem.apply(this,arguments);if(this===window.localStorage)planifier();return r};
+ ['putEleve','modifierEleve','importFile','importXLSX','importCSVOnly','setExt','addLigne','delExt','delExtTous','supprimerEleves','retirerDuGroupe','restaurerEleves','clear'].forEach(n=>{const f=EPS[n];
+  if(typeof f==='function')EPS[n]=function(){const r=f.apply(this,arguments);Promise.resolve(r).then(planifier,()=>{});return r}});
+ if(EPS.importFile)EPS.importCSV=EPS.importFile;
+ tick();setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{if(document.hidden)tick()});addEventListener('pagehide',()=>{tick()})}
+EPS.sauvegarde={objet,empreinte,ecrire,dossier,
+ etat(){return{dispo:A.dispo,dossier:A.dir?A.dir.name:'',active:!!(A.dir&&A.ok),derniere:A.derniere,mode:mode(),auto:!OFF}},
+ async maintenant(){if(!A.dir)return false;if(!A.ok&&!(await reprendre()))return false;return ecrire(A.dir,true)}};
+/* démarre après les scripts de la page (eleve-core.js choisit la base élèves avant) */
+const go=()=>setTimeout(init,300);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+})();
